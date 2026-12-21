@@ -43,6 +43,7 @@ class TemporalDistanceNavPolicy(NetPolicy):
         vision_backbone='efficientnet-b0',
         pretrained_weights=None,
         policy_config: "DictConfig" = None,
+        loading_policy=False,
         **kwargs
     ):
         if policy_config is not None:
@@ -70,7 +71,8 @@ class TemporalDistanceNavPolicy(NetPolicy):
             distance_scale=distance_scale,
             use_confidence=use_confidence,
             use_vision=use_vision,
-            vision_backbone=vision_backbone)
+            vision_backbone=vision_backbone,
+            loading_policy=loading_policy)
 
         super().__init__(net, action_space, policy_config=policy_config)
 
@@ -131,6 +133,7 @@ class TemporalDistanceNavPolicy(NetPolicy):
             use_vision=getattr(ddppo_cfg, "use_vision", False),
             vision_backbone=getattr(ddppo_cfg, "backbone", 'efficientnet-b0'),
             pretrained_weights=getattr(ddppo_cfg, "pretrained_weights", None),
+            loading_policy=config.habitat_baselines.evaluate and config.habitat_baselines.eval.should_load_ckpt,
             policy_config=config.habitat_baselines.rl.policy[agent_name],
         )
 
@@ -154,6 +157,7 @@ class TemporalDistanceNavNet(Net):
         use_confidence,
         use_vision,
         vision_backbone,
+        loading_policy=False,
     ):
         super().__init__()
         self._hidden_size = hidden_size
@@ -171,6 +175,7 @@ class TemporalDistanceNavNet(Net):
             random_crop=random_crop,
             rgb_color_jitter=rgb_color_jitter,
             mode='sparse',
+            loading_policy=loading_policy,
             distance_scale=distance_scale,
         )
 

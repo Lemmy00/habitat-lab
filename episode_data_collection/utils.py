@@ -145,8 +145,10 @@ def load_embedding(rep: str):
     # ViNT original model
     elif rep == "vint":
         model = ViNT(obs_encoder='efficientnet-b0', mha_num_attention_layers=4)
-        model.load_state_dict(torch.load("/cluster/home/lmilikic/.dist_models/vint/vint.pt"))
-        model = model.to('cuda')
+        path = os.path.expanduser(os.environ.get("VINT_RELEASED_CKPT", "~/.dist_models/vint/vint.pt"))
+        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        model.load_state_dict(torch.load(path, map_location=device))
+        model = model.to(device)
         transform = get_default_transform()
     # Distance decoders, Vint distance, and one-scene quasi MSE
     elif rep.startswith(('one_scene_decoder', 'dist_decoder', 'vint_dist', 'one_scene_quasi', 'quasi', 'dist_vld', "VLD", "vld")):

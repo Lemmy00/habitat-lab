@@ -1,6 +1,8 @@
 import torch
 import torch.nn as nn
 from contextlib import nullcontext
+from pathlib import Path
+import warnings
 
 from torchvision.transforms import ColorJitter, RandomResizedCrop, Compose
 from typing import Union, List, Dict, Optional
@@ -29,6 +31,7 @@ class TemporalDistanceEncoder(nn.Module):
         random_crop: bool = False,
         mode: str = "dense",
         distance_scale=1.0,
+        loading_policy=False,
     ):
         super().__init__()
         assert mode in ("dense", "sparse"), "mode must be 'dense' or 'sparse'"
@@ -37,14 +40,18 @@ class TemporalDistanceEncoder(nn.Module):
         self.encoder_base = encoder_base
 
         # 1) load the pretrained Distance+Confidence model
-        try:
-            if encoder_base.startswith("vip"):
-                dm = load_vip(modelid=encoder_base)
-            else:
-                dm = load_distance_model(modelid=encoder_base)
-        except:
-            dm = load_model_from_config(configpath="rl_distance_train/models/vld/config.yaml")
-            freeze = False
+        predictor = Path.home() / ".dist_models" / encoder_base / "model.pt"
+        if encoder_base.startswith("vip"):
+            dm = load_vip(modelid=encoder_base)
+        elif loading_policy and encoder_base == "dist_decoder_conf_100max" and not predictor.exists():
+            warnings.warn(
+                f"{predictor} is missing. Building the predictor from config "
+                "and loading its weights from the full policy checkpoint."
+            )
+            config = Path(__file__).resolve().parent / "models/vld/config.yaml"
+            dm = load_model_from_config(configpath=str(config))
+        else:
+            dm = load_distance_model(modelid=encoder_base)
         # unwrap DataParallel if present
         self.base: nn.Module = getattr(dm, "module", dm)
 
@@ -243,7 +250,7 @@ class DistanceEstimator(nn.Module):
 
         # Gaussian draw with the same local generator
         samples = torch.normal(mean=mid, std=std, generator=generator)
-        return samples
+        return torch.clamp(samples, lows, highs)
 
     @staticmethod
     def _make_local_gen(device: torch.device, seed: Optional[int], gen: Optional[torch.Generator]) -> Optional[torch.Generator]:

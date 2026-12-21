@@ -1,5 +1,5 @@
 data:
-  root: ${oc.env:TMPDIR}
+  root: data
   train_path: ${data.root}/noisy_dist_data/noisy_dist_train
   val_path: ${data.root}/noisy_dist_data/noisy_dist_val
   doaug: null

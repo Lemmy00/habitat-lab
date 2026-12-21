@@ -836,13 +836,15 @@ class PPOTrainer(BaseRLTrainer):
             ckpt_dict = self.load_checkpoint(
                 checkpoint_path, map_location="cpu", weights_only=False
             )
-            step_id = ckpt_dict["extra_state"]["step"]
+            step_id = ckpt_dict.get("extra_state", {}).get("step", 0)
             logger.info(f"Loaded checkpoint trained for {step_id} steps")
         else:
             ckpt_dict = {"config": None}
 
         if "config" not in ckpt_dict:
             ckpt_dict["config"] = None
+        elif isinstance(ckpt_dict["config"], dict):
+            ckpt_dict["config"] = OmegaConf.create(ckpt_dict["config"])
 
         config = self._get_resume_state_config_or_new_config(
             ckpt_dict["config"]

@@ -81,11 +81,6 @@ def shortest_path_navigation(args):
 
             sampled_points = {"in_room": [], "out_room": []}
 
-            # scene_id = current_scene.split('/')[-1]
-            # episode_path = f'/cluster/scratch/lmilikic/vld_acc/{scene_id}_{episode}/{type}'
-            # os.makedirs(episode_path, exist_ok=True)
-            # cv2.imwrite(f"{episode_path}/goal_{idx}.png", transform_rgb_bgr(goal_image))
-
             for idx in range(2_000):
                 # sample next point and get new observations
                 new_pos, _ = sample_safe_pose_by_depth(env.habitat_env.sim, min_forward_clearance_m=3.0, max_trials=100)
